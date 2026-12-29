@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>MELDORYN CITY RUSH</title>
+<style>
+:root{--cyan:#42e8ff;--gold:#ffd45c}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07101b;color:#fff;font-family:Arial,sans-serif}
+#game{display:block;width:100vw;height:100vh;touch-action:none;background:#101d2b}
+#hud{position:fixed;inset:12px 12px auto;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.pill{background:#071522d9;border:1px solid #4ddfff77;border-radius:12px;padding:8px 12px;font-weight:800;box-shadow:0 4px 18px #0008;font-size:13px}
+#brand{position:fixed;top:68px;left:12px;font-weight:900;letter-spacing:2px;color:#c8f8ff;text-shadow:0 2px 8px #000}
+#overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(#07101bd9,#07101b99);padding:22px}
+.panel{width:min(430px,100%);background:#0b1c2cF2;border:1px solid #4ddfff88;border-radius:22px;padding:25px;text-align:center;box-shadow:0 20px 70px #000b}
+h1{margin:0 0 8px;font-size:29px;letter-spacing:2px;color:#72edff}
+.panel p{color:#d2e3ef;line-height:1.5;font-size:14px}
+button{border:0;border-radius:13px;background:linear-gradient(135deg,#28d7f0,#1678c8);color:#04111b;font-weight:900;padding:14px 24px;font-size:16px;cursor:pointer}
+#controls{position:fixed;bottom:22px;left:0;right:0;display:flex;justify-content:space-between;padding:0 22px;pointer-events:none}
+.pad{display:flex;gap:12px}
+.ctrl{pointer-events:auto;width:66px;height:66px;border-radius:18px;background:#081a2acc;border:1px solid #8cefff99;color:white;font-size:26px;touch-action:none;user-select:none}
+#hint{position:fixed;bottom:100px;left:0;right:0;text-align:center;color:#e7f8ffb8;font-size:11px;pointer-events:none}
+@media(min-width:800px){#controls{max-width:520px;margin:auto}.ctrl{width:74px;height:74px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div class="pill">SCORE <span id="score">0000</span></div>
+ <div class="pill">TIME <span id="time">60</span>s</div>
+ <div class="pill">BEST <span id="best">0000</span></div>
+</div>
+<div id="brand">MELDORYN MEDIA</div>
+<div id="hint">STEER • AVOID TRAFFIC • PASS CHECKPOINTS</div>
+<div id="controls">
+ <div class="pad"><button class="ctrl" id="left">◀</button><button class="ctrl" id="right">▶</button></div>
+ <div class="pad"><button class="ctrl" id="brake">▼</button><button class="ctrl" id="boost">▲</button></div>
+</div>
+<div id="overlay">
+ <div class="panel">
+  <h1>MELDORYN<br>CITY RUSH</h1>
+  <p>A 60-second city driving challenge.<br>Collect checkpoint gates, dodge traffic and beat your best score!</p>
+  <p><b>Mobile:</b> use the on-screen controls.<br><b>Computer:</b> ← → steer, ↑ boost, ↓ brake.</p>
+  <button id="start">START RACE</button>
+ </div>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+let W=0,H=0,dpr=1,active=false,last=0,elapsed=0,score=0,best=+(localStorage.getItem('mcr-best')||0);
+let player=0,speed=0.58,traffic=[],gates=[],roadOffset=0,spawn=0,gateSpawn=0,shake=0;
+$('best').textContent=String(best).padStart(4,'0');
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function roadAt(y){let horizon=H*.25, t=clamp((y-horizon)/(H-horizon),0,1);let half=W*(.12+.39*t);return {c:W/2,half,t}}
+function poly(points,color){ctx.fillStyle=color;ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fill()}
+function drawCar(x,y,w,h,color,playerCar=false){
+ ctx.save();ctx.translate(x,y);
+ ctx.fillStyle='#0008';ctx.beginPath();ctx.ellipse(0,h*.43,w*.7,h*.18,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#080d13';ctx.fillRect(-w*.53,-h*.2,w*.18,h*.48);ctx.fillRect(w*.35,-h*.2,w*.18,h*.48);
+ const body=ctx.createLinearGradient(-w/2,0,w/2,0);body.addColorStop(0,'#111');body.addColorStop(.28,color);body.addColorStop(.75,color);body.addColorStop(1,'#10151d');
+ poly([[-w*.42,h*.35],[-w*.5,h*.05],[-w*.34,-h*.34],[-w*.2,-h*.48],[w*.2,-h*.48],[w*.36,-h*.32],[w*.5,h*.05],[w*.42,h*.35]],body);
+ poly([[-w*.28,-h*.26],[-w*.16,-h*.42],[w*.16,-h*.42],[w*.29,-h*.24],[w*.28,-h*.03],[-w*.28,-h*.03]],'#9edff0');
+ poly([[-w*.25,-h*.23],[0,-h*.39],[w*.24,-h*.23],[w*.23,-h*.07],[-w*.24,-h*.07]],'#263b4b');
+ ctx.fillStyle='#fff5cf';ctx.fillRect(-w*.36,h*.12,w*.17,h*.07);ctx.fillRect(w*.19,h*.12,w*.17,h*.07);
+ if(playerCar){ctx.fillStyle='#55f4ff';ctx.fillRect(-w*.12,h*.23,w*.24,h*.045)}
+ ctx.restore();
+}
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ let sky=ctx.createLinearGradient(0,0,0,H*.55);sky.addColorStop(0,'#09192b');sky.addColorStop(1,'#e18a57');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H*.55);
+ for(let i=0;i<18;i++){let bw=W/16*(.55+(i%3)*.18),x=i*W/16;let bh=H*(.08+((i*37)%13)/100);ctx.fillStyle=['#172b3b','#20394a','#14283a'][i%3];ctx.fillRect(x,H*.25-bh,bw,bh);ctx.fillStyle='#ffd78a55';for(let yy=H*.25-bh+8;yy<H*.25-4;yy+=12)for(let xx=x+5;xx<x+bw-4;xx+=10)ctx.fillRect(xx,yy,3,4)}
+ ctx.fillStyle='#243c32';ctx.fillRect(0,H*.25,W,H*.75);
+ let top=roadAt(H*.25),bottom=roadAt(H);
+ poly([[top.c-top.half,H*.25],[top.c+top.half,H*.25],[bottom.c+bottom.half,H],[bottom.c-bottom.half,H]],'#303943');
+ for(let s of [-1,1])poly([[top.c+s*top.half,H*.25],[top.c+s*(top.half+5),H*.25],[bottom.c+s*(bottom.half+9),H],[bottom.c+s*bottom.half,H]],'#d9d4bd');
+ for(let i=0;i<12;i++){let t=((i/12+roadOffset)%1),y=H*.25+t*H*.75,r=roadAt(y);let dash=8+t*35;for(let lane=-1;lane<=1;lane++){if(lane===0)continue;let x=r.c+lane*r.half/3;ctx.fillStyle='#f4f0d8';ctx.fillRect(x-2,y,dash*.10,dash)}}
+ for(let s of [-1,1])for(let i=0;i<5;i++){let t=((i/5+roadOffset*.7)%1),y=H*.25+t*H*.7,r=roadAt(y),x=r.c+s*(r.half+20+t*15);ctx.strokeStyle='#263544';ctx.lineWidth=3+t*3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-35-t*30);ctx.lineTo(x-s*(12+t*8),y-35-t*30);ctx.stroke();ctx.fillStyle='#ffe9a0';ctx.fillRect(x-s*(15+t*8),y-38-t*30,9+t*3,5+t*2)}
+ gates.forEach(g=>{let y=g.y,r=roadAt(y),scale=.25+.75*r.t,x=r.c+g.lane*r.half*.55,w=42*scale,h=52*scale;ctx.strokeStyle='#51edff';ctx.lineWidth=5*scale;ctx.shadowColor='#34eaff';ctx.shadowBlur=18*scale;ctx.strokeRect(x-w/2,y-h,w,h);ctx.shadowBlur=0;ctx.fillStyle='#e8fcff';ctx.font=`bold ${Math.max(8,12*scale)}px Arial`;ctx.textAlign='center';ctx.fillText('CHECK',x,y-h-5*scale)});
+ traffic.forEach(c=>{let r=roadAt(c.y),x=r.c+c.lane*r.half*.57;drawCar(x,c.y,18+30*r.t,34+54*r.t,c.color)});
+ let pr=roadAt(H*.83),px=pr.c+player*pr.half*.65;drawCar(px,H*.84,Math.max(34,W*.075),Math.max(62,H*.14),'#12b9e5',true);
+}
+function reset(){elapsed=0;score=0;player=0;speed=.58;traffic=[];gates=[];roadOffset=0;spawn=.4;gateSpawn=2;shake=0;updateHud()}
+function updateHud(){$('score').textContent=String(Math.floor(score)).padStart(4,'0');$('time').textContent=Math.max(0,Math.ceil(60-elapsed))}
+function end(){active=false;best=Math.max(best,Math.floor(score));localStorage.setItem('mcr-best',best);$('best').textContent=String(best).padStart(4,'0');$('overlay').style.display='flex';$('overlay').querySelector('h1').innerHTML='RACE COMPLETE';$('overlay').querySelector('p').innerHTML=`Your score: <b>${Math.floor(score)}</b><br>Best score: <b>${best}</b><br>Try again and beat your record!`;$('start').textContent='RACE AGAIN'}
+function update(dt){
+ elapsed+=dt;if(elapsed>=60){end();return}
+ let boosting=keys.boost,braking=keys.brake;speed=clamp(speed+(boosting?.5:braking?-.9:.08)*dt,.38,1.15);
+ roadOffset=(roadOffset+dt*speed*.42)%1;
+ player=clamp(player+(keys.right?1:0-(keys.left?1:0))*dt*1.35,-.88,.88);
+ spawn-=dt;if(spawn<=0){traffic.push({lane:Math.floor(Math.random()*3)-1,y:H*.28,color:['#f2b84b','#db5261','#8d9cff','#d5dce5'][Math.floor(Math.random()*4)]});spawn=.65+Math.random()*.75}
+ gateSpawn-=dt;if(gateSpawn<=0){gates.push({lane:Math.floor(Math.random()*3)-1,y:H*.28,hit:false});gateSpawn=2.5+Math.random()*1.2}
+ traffic.forEach(c=>c.y+=dt*H*(.42+speed*.42));gates.forEach(g=>g.y+=dt*H*(.42+speed*.42));
+ const pr=roadAt(H*.84),px=pr.c+player*pr.half*.65;
+ traffic=traffic.filter(c=>{if(c.y>H+100)return false;let r=roadAt(c.y),x=r.c+c.lane*r.half*.57;if(Math.abs(c.y-H*.84)<H*.07&&Math.abs(x-px)<W*.07){score=Math.max(0,score-80);shake=.25;c.y=H+200}return true});
+ gates=gates.filter(g=>{if(!g.hit&&g.y>H*.75&&g.y<H*.91){let lane=Math.round(player*1.25);if(lane===g.lane){score+=150;g.hit=true}}return g.y<H+80});
+ score+=dt*12;updateHud();
+}
+let keys={left:false,right:false,boost:false,brake:false};
+function bind(id,k){let b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))}
+bind('left','left');bind('right','right');bind('boost','boost');bind('brake','brake');
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')keys.left=true;if(e.key==='ArrowRight')keys.right=true;if(e.key==='ArrowUp')keys.boost=true;if(e.key==='ArrowDown')keys.brake=true});
+addEventListener('keyup',e=>{if(e.key==='ArrowLeft')keys.left=false;if(e.key==='ArrowRight')keys.right=false;if(e.key==='ArrowUp')keys.boost=false;if(e.key==='ArrowDown')keys.brake=false});
+function loop(t){let dt=Math.min(.04,(t-last)/1000||0);last=t;if(active)update(dt);draw();requestAnimationFrame(loop)}
+$('start').addEventListener('click',()=>{reset();$('overlay').style.display='none';$('overlay').querySelector('h1').innerHTML='MELDORYN<br>CITY RUSH';active=true;last=performance.now()});
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
