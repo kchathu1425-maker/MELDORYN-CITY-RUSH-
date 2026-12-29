@@ -37,7 +37,7 @@ function makeCar(color=0x08b9e8){
  const g=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,metalness:.65,roughness:.25}),rubber=mat(0x101318,.9),glass=new THREE.MeshStandardMaterial({color:0x8ad8ec,metalness:.25,roughness:.18});
  box(g,2.05,.55,4.15,paint,0,.72,0);
  const hood=box(g,1.92,.22,1.35,paint,0,1.02,-1.25);hood.rotation.x=-.04;
- const cabin=box(g,1.55,.72,1.9,darkGlass,0,1.28,.25);
+ const cabin=box(g,1.55,.72,1.9,darkGlass,0,1.28,.25);\n const windshield=box(g,1.43,.48,.045,glass,0,1.31,-.72);windshield.rotation.x=-.24;\n const rearGlass=box(g,1.38,.42,.045,glass,0,1.31,1.18);rearGlass.rotation.x=.22;\n box(g,1.9,.1,.22,mat(0x14191f),0,1.03,-2.02);
  const roof=box(g,1.42,.12,1.2,paint,0,1.68,.28);
  for(const x of [-1,1])for(const z of [-1.35,1.35]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.39,.39,.22,16),rubber);w.rotation.z=Math.PI/2;w.position.set(x*1.02,.45,z);g.add(w);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.235,12),mat(0x9caab4,.3,.8));hub.rotation.z=Math.PI/2;hub.position.set(x*1.03,.45,z);g.add(hub)}
  for(const x of [-.68,.68]){box(g,.42,.16,.08,mat(0xfff0c4,.25),x,.78,-2.1);box(g,.4,.14,.08,mat(0xff263d,.25),x,.78,2.1)}
@@ -45,16 +45,16 @@ function makeCar(color=0x08b9e8){
  return g;
 }
 function init(){
- scene=new THREE.Scene();scene.background=new THREE.Color(0x91b9ca);scene.fog=new THREE.Fog(0x91b9ca,75,210);
- camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,300);camera.position.set(0,6.8,13);camera.lookAt(0,1,-12);
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x91b9ca);scene.fog=new THREE.Fog(0x91b9ca,105,330);
+ camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,420);camera.position.set(0,5.2,10.5);camera.lookAt(0,1.1,-24);
  renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.prepend(renderer.domElement);
  scene.add(new THREE.HemisphereLight(0xc9efff,0x34402e,2));
- const sun=new THREE.DirectionalLight(0xffe2bd,3);sun.position.set(-25,45,20);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
- const ground=new THREE.Mesh(new THREE.PlaneGeometry(400,400),grassMat);ground.rotation.x=-Math.PI/2;ground.position.set(0,-.15,-85);ground.receiveShadow=true;scene.add(ground);
- const road= new THREE.Mesh(new THREE.PlaneGeometry(18,260),roadMat);road.rotation.x=-Math.PI/2;road.position.set(0,0,-105);road.receiveShadow=true;scene.add(road);
- for(let lane=-1;lane<=1;lane+=2){for(let i=0;i<22;i++){const dash=new THREE.Mesh(new THREE.BoxGeometry(.13,.025,4.2),lineMat);dash.position.set(lane*3,.025,-i*11);scene.add(dash);roadLines.push(dash)}}
- for(let side of [-1,1])for(let i=0;i<22;i++){const z=-i*10-5,h=8+(i*7%17),w=4+(i%3);const b=new THREE.Group();const building=box(b,w,h,5,mat([0x344b60,0x42576a,0x293e52,0x59606b][i%4]),0,h/2,z);for(let yy=1.5;yy<h-1;yy+=2.2)for(let xx=-w/2+.7;xx<w/2-.3;xx+=1.25)box(b,.55,.8,.035,windowMat,xx,yy,-2.53);b.position.x=side*(13+w/2);scene.add(b);city.push(b)}
- player=makeCar();player.position.set(0,0,4);scene.add(player);
+ const sun=new THREE.DirectionalLight(0xffe2bd,3.8);sun.position.set(-25,45,20);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(600,600),grassMat);ground.rotation.x=-Math.PI/2;ground.position.set(0,-.15,-85);ground.receiveShadow=true;scene.add(ground);
+ const road= new THREE.Mesh(new THREE.PlaneGeometry(22,360),roadMat);road.rotation.x=-Math.PI/2;road.position.set(0,0,-155);road.receiveShadow=true;scene.add(road);
+ for(let lane=-1;lane<=1;lane+=2){for(let i=0;i<30;i++){const dash=new THREE.Mesh(new THREE.BoxGeometry(.13,.025,4.2),lineMat);dash.position.set(lane*3,.025,-i*11);scene.add(dash);roadLines.push(dash)}}
+ for(let side of [-1,1])for(let i=0;i<30;i++){const z=-i*12-5,h=8+(i*7%17),w=4+(i%3);const b=new THREE.Group();const building=box(b,w,h,5,mat([0x344b60,0x42576a,0x293e52,0x59606b][i%4]),0,h/2,z);for(let yy=1.5;yy<h-1;yy+=2.2)for(let xx=-w/2+.7;xx<w/2-.3;xx+=1.25)box(b,.55,.8,.035,windowMat,xx,yy,-2.53);b.position.x=side*(13+w/2);scene.add(b);city.push(b)}
+ player=makeCar();player.position.set(0,0,3);scene.add(player);
  clock=new THREE.Clock();
 }
 function addTraffic(){const colors=[0xf3b644,0xe34e61,0x8b9cf4,0xd8e1e8,0x46b887];const c=makeCar(colors[Math.floor(Math.random()*colors.length)]);c.scale.setScalar(.78);c.position.set((Math.floor(Math.random()*3)-1)*4,0,-145);scene.add(c);traffic.push(c)}
@@ -67,9 +67,9 @@ function update(dt){
  elapsed+=dt;if(elapsed>=60){finish();return}
  speed=THREE.MathUtils.clamp(speed+(keys.boost?18:keys.brake?-30:4)*dt,16,52);
  const steer=(keys.right?1:0)-(keys.left?1:0);playerX=THREE.MathUtils.clamp(playerX+steer*dt*(5.5+speed*.09),-6.1,6.1);player.position.x=THREE.MathUtils.damp(player.position.x,playerX,10,dt);player.rotation.z=THREE.MathUtils.damp(player.rotation.z,-steer*.12,8,dt);player.rotation.y=THREE.MathUtils.damp(player.rotation.y,-steer*.08,8,dt);
- camera.position.x=THREE.MathUtils.damp(camera.position.x,player.position.x*.28,2.5,dt);camera.lookAt(player.position.x*.18,1,-12);
- roadLines.forEach(d=>{d.position.z+=speed*dt;if(d.position.z>15)d.position.z-=242});
- city.forEach(b=>{b.position.z+=speed*dt*.82;if(b.position.z>18)b.position.z-=220});
+ camera.position.x=THREE.MathUtils.damp(camera.position.x,player.position.x*.38,3.2,dt);camera.position.y=THREE.MathUtils.damp(camera.position.y,5.2+(keys.boost?.35:0),3,dt);camera.lookAt(player.position.x*.18,1.15,-26);
+ roadLines.forEach(d=>{d.position.z+=speed*dt;if(d.position.z>15)d.position.z-=330});
+ city.forEach(b=>{b.position.z+=speed*dt*.82;if(b.position.z>18)b.position.z-=360});
  spawn-=dt;if(spawn<=0){addTraffic();spawn=.85+Math.random()*.7}gateSpawn-=dt;if(gateSpawn<=0){addGate();gateSpawn=2.5+Math.random()*1.4}
  for(let i=traffic.length-1;i>=0;i--){const c=traffic[i];c.position.z+=speed*dt*.78;if(c.position.z>12){scene.remove(c);traffic.splice(i,1);continue}if(Math.abs(c.position.z-player.position.z)<2.8&&Math.abs(c.position.x-player.position.x)<2.2){score=Math.max(0,score-100);c.position.z=20}}
  for(let i=gates.length-1;i>=0;i--){const g=gates[i];g.position.z+=speed*dt*.78;if(g.position.z>player.position.z-1&&g.position.z<player.position.z+1&&Math.abs(g.position.x-player.position.x)<2.4){score+=150;scene.remove(g);gates.splice(i,1);continue}if(g.position.z>12){scene.remove(g);gates.splice(i,1)}}
